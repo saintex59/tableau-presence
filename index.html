@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Présence</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #f8f9fa;
+            --bg-card: #ffffff;
+            --border-light: #e9ecef;
+            --text-dark: #212529;
+            --text-mid: #495057;
+            --text-light: #6c757d;
+            --present: #10b981;
+            --present-light: #d1fae5;
+            --absent: #ef4444;
+            --absent-light: #fee2e2;
+            --pending: #f59e0b;
+            --pending-light: #fef3c7;
+            --accent: #3b82f6;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-dark);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .controls {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 8px var(--shadow);
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .date-input {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .date-input input {
+            padding: 0.6rem 1rem;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            font-family: 'Courier Prime', monospace;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .date-input input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        button {
+            padding: 0.6rem 1.2rem;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .legend {
+            display: flex;
+            gap: 1.5rem;
+            margin-left: auto;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .legend-dot.present {
+            background: var(--present);
+        }
+
+        .legend-dot.absent {
+            background: var(--absent);
+        }
+
+        .legend-dot.pending {
+            background: var(--pending);
+        }
+
+        .table-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: 0 2px 8px var(--shadow);
+            overflow: hidden;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        thead {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        th {
+            padding: 1.2rem 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th:first-child {
+            border-radius: 16px 0 0 0;
+            font-family: 'Courier Prime', monospace;
+            width: 140px;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-light);
+            transition: background 0.2s;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        td {
+            padding: 0.5rem;
+            text-align: center;
+        }
+
+        td:first-child {
+            text-align: left;
+            font-family: 'Courier Prime', monospace;
+            font-weight: 700;
+            color: var(--text-mid);
+            padding-left: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .cell-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .status-btn {
+            width: 100%;
+            min-width: 80px;
+            padding: 0.5rem;
+            border: 2px solid transparent;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .status-btn.present {
+            background: var(--present-light);
+            color: var(--present);
+            border-color: var(--present);
+        }
+
+        .status-btn.absent {
+            background: var(--absent-light);
+            color: var(--absent);
+            border-color: var(--absent);
+        }
+
+        .status-btn.pending {
+            background: var(--pending-light);
+            color: var(--pending);
+            border-color: var(--pending);
+        }
+
+        .status-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .comment-icon {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: var(--accent);
+            color: white;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.2s;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-header h3 {
+            font-size: 1.3rem;
+            color: var(--text-dark);
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            color: var(--text-light);
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover {
+            background: var(--border-light);
+            transform: none;
+            box-shadow: none;
+        }
+
+        .status-options {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .status-option {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid var(--border-light);
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: 600;
+        }
+
+        .status-option:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .status-option.selected {
+            border-width: 3px;
+        }
+
+        .status-option.present.selected {
+            background: var(--present-light);
+            border-color: var(--present);
+            color: var(--present);
+        }
+
+        .status-option.absent.selected {
+            background: var(--absent-light);
+            border-color: var(--absent);
+            color: var(--absent);
+        }
+
+        .comment-section {
+            margin-top: 1rem;
+        }
+
+        .comment-section label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--text-mid);
+        }
+
+        .comment-section textarea {
+            width: 100%;
+            padding: 0.8rem;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem;
+            resize: vertical;
+            min-height: 80px;
+            transition: all 0.2s;
+        }
+
+        .comment-section textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-footer button {
+            flex: 1;
+        }
+
+        .cancel-btn {
+            background: var(--border-light);
+            color: var(--text-mid);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px var(--shadow);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8rem;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .legend {
+                margin-left: 0;
+            }
+
+            th, td {
+                padding: 0.8rem 0.5rem;
+                font-size: 0.8rem;
+            }
+
+            .status-btn {
+                min-width: 60px;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📋 Tableau de Présence</h1>
+            <p class="subtitle">Suivi collaboratif des présences et absences</p>
+        </header>
+
+        <div class="controls">
+            <div class="date-input">
+                <label for="newDate">Ajouter une date :</label>
+                <input type="date" id="newDate">
+                <button onclick="addDate()">+ Ajouter</button>
+            </div>
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="legend-dot present"></span>
+                    <span>Présent</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot absent"></span>
+                    <span>Absent</span>
+                </div>
+                <div class="legend-item">
+                    <span class="legend-dot pending"></span>
+                    <span>Non défini</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <div class="table-scroll">
+                <table id="attendanceTable">
+                    <thead>
+                        <tr id="headerRow">
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalDates">0</div>
+                <div class="stat-label">Dates enregistrées</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalPresent">0</div>
+                <div class="stat-label">Présences totales</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalAbsent">0</div>
+                <div class="stat-label">Absences totales</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="statusModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Modifier le statut</h3>
+                <button class="close-btn" onclick="closeModal()">×</button>
+            </div>
+            <div class="status-options">
+                <div class="status-option present" onclick="selectStatus('present')">
+                    ✓ Présent
+                </div>
+                <div class="status-option absent" onclick="selectStatus('absent')">
+                    ✗ Absent
+                </div>
+            </div>
+            <div class="comment-section">
+                <label for="commentInput">Commentaire (optionnel) :</label>
+                <textarea id="commentInput" placeholder="Ajoutez un commentaire..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" onclick="closeModal()">Annuler</button>
+                <button onclick="saveStatus()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const MEMBERS = [
+            'Evelyne', 
+            'Marie-Pierre', 
+            'Bernadette', 
+            'Jean', 
+            'Jean-François', 
+            'Jean-Marie', 
+            'Régis', 
+            'Bernard'
+        ];
+
+        let currentCell = null;
+        let selectedStatus = 'pending';
+
+        // Storage using localStorage
+        function loadData() {
+            try {
+                const data = localStorage.getItem('attendance-data');
+                return data ? JSON.parse(data) : { dates: [], attendance: {} };
+            } catch (error) {
+                return { dates: [], attendance: {} };
+            }
+        }
+
+        function saveData(data) {
+            try {
+                localStorage.setItem('attendance-data', JSON.stringify(data));
+            } catch (error) {
+                console.error('Error saving data:', error);
+            }
+        }
+
+        // Initialize table
+        function initTable() {
+            const headerRow = document.getElementById('headerRow');
+            
+            // Add member columns
+            MEMBERS.forEach(member => {
+                const th = document.createElement('th');
+                th.textContent = member;
+                headerRow.appendChild(th);
+            });
+
+            renderTable();
+        }
+
+        // Render table
+        function renderTable() {
+            const data = loadData();
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+
+            if (data.dates.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = `<td colspan="${MEMBERS.length + 1}" style="text-align: center; padding: 2rem; color: var(--text-light);">Aucune date enregistrée. Ajoutez une date pour commencer.</td>`;
+                tableBody.appendChild(row);
+                updateStats();
+                return;
+            }
+
+            // Sort dates
+            data.dates.sort((a, b) => new Date(b) - new Date(a));
+
+            data.dates.forEach(date => {
+                const row = document.createElement('tr');
+                
+                // Date column
+                const dateCell = document.createElement('td');
+                dateCell.textContent = formatDate(date);
+                row.appendChild(dateCell);
+
+                // Member columns
+                MEMBERS.forEach(member => {
+                    const cell = document.createElement('td');
+                    const key = `${date}-${member}`;
+                    const attendance = data.attendance[key] || { status: 'pending', comment: '' };
+                    
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'cell-wrapper';
+                    
+                    const btn = document.createElement('button');
+                    btn.className = `status-btn ${attendance.status}`;
+                    btn.textContent = getStatusText(attendance.status);
+                    btn.onclick = () => openModal(date, member);
+                    
+                    wrapper.appendChild(btn);
+                    
+                    if (attendance.comment) {
+                        const icon = document.createElement('div');
+                        icon.className = 'comment-icon';
+                        icon.textContent = '💬';
+                        icon.title = attendance.comment;
+                        wrapper.appendChild(icon);
+                    }
+                    
+                    cell.appendChild(wrapper);
+                    row.appendChild(cell);
+                });
+
+                tableBody.appendChild(row);
+            });
+
+            updateStats();
+        }
+
+        // Add date
+        function addDate() {
+            const dateInput = document.getElementById('newDate');
+            const date = dateInput.value;
+
+            if (!date) {
+                alert('Veuillez sélectionner une date');
+                return;
+            }
+
+            const data = loadData();
+
+            if (data.dates.includes(date)) {
+                alert('Cette date existe déjà');
+                return;
+            }
+
+            data.dates.push(date);
+            saveData(data);
+            dateInput.value = '';
+            renderTable();
+        }
+
+        // Open modal
+        function openModal(date, member) {
+            currentCell = { date, member };
+            
+            // Load current values
+            const data = loadData();
+            const key = `${date}-${member}`;
+            const attendance = data.attendance[key] || { status: 'pending', comment: '' };
+            
+            selectedStatus = attendance.status;
+            document.getElementById('commentInput').value = attendance.comment;
+            
+            // Update UI
+            document.querySelectorAll('.status-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            const selectedOption = document.querySelector(`.status-option.${selectedStatus}`);
+            if (selectedOption) {
+                selectedOption.classList.add('selected');
+            }
+            
+            document.getElementById('statusModal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('statusModal').classList.remove('active');
+            currentCell = null;
+        }
+
+        // Select status
+        function selectStatus(status) {
+            selectedStatus = status;
+            document.querySelectorAll('.status-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            document.querySelector(`.status-option.${status}`).classList.add('selected');
+        }
+
+        // Save status
+        function saveStatus() {
+            if (!currentCell) return;
+
+            const comment = document.getElementById('commentInput').value.trim();
+            const data = loadData();
+
+            const key = `${currentCell.date}-${currentCell.member}`;
+            data.attendance[key] = {
+                status: selectedStatus,
+                comment: comment
+            };
+
+            saveData(data);
+            closeModal();
+            renderTable();
+        }
+
+        // Get status text
+        function getStatusText(status) {
+            const texts = {
+                'present': '✓ Présent',
+                'absent': '✗ Absent',
+                'pending': '? Non défini'
+            };
+            return texts[status] || texts.pending;
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', { 
+                weekday: 'short', 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric' 
+            });
+        }
+
+        // Update stats
+        function updateStats() {
+            const data = loadData();
+            
+            let totalPresent = 0;
+            let totalAbsent = 0;
+
+            Object.values(data.attendance).forEach(att => {
+                if (att.status === 'present') totalPresent++;
+                if (att.status === 'absent') totalAbsent++;
+            });
+
+            document.getElementById('totalDates').textContent = data.dates.length;
+            document.getElementById('totalPresent').textContent = totalPresent;
+            document.getElementById('totalAbsent').textContent = totalAbsent;
+        }
+
+        // Close modal on outside click
+        document.getElementById('statusModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Initialize on load
+        initTable();
+    </script>
+</body>
+</html>
